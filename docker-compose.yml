@@ -1,8 +1,8 @@
 services:
   openclaw-gateway:
-    # 1. Đặt tên image cụ thể để không bị lẫn với bản cũ trên máy
-    image: John349-learnB/openclaw:v2.0
-    build: .
+    # Sửa lại để dùng đúng image bạn đang có trong Docker Desktop
+    image: nhieula/openclaw:latest
+    # build: .
     env_file:
       - path: .env
         required: false
@@ -10,16 +10,14 @@ services:
       HOME: /home/node
       TERM: xterm-256color
       OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
-      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-true} # Mặc định cho phép để tránh lỗi kết nối WS
-      OPENCLAW_DISABLE_BONJOUR: ${OPENCLAW_DISABLE_BONJOUR:-1} # Ép tắt Bonjour vì trong Docker nó hay gây lỗi network
-      # Các tham số OTelemetry để trống nếu bạn không dùng
+      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-true}
+      OPENCLAW_DISABLE_BONJOUR: ${OPENCLAW_DISABLE_BONJOUR:-1}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY:-}
       CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY:-}
       CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE:-}
-      TZ: ${OPENCLAW_TZ:-Asia/Ho_Chi_Minh} # Chỉnh về giờ Việt Nam luôn cho chuẩn
+      TZ: ${OPENCLAW_TZ:-Asia/Ho_Chi_Minh}
     volumes:
-      # 2. Dùng đường dẫn tương đối (./) để dữ liệu lưu ngay tại thư mục dự án, không bị mất khi reset máy Cloud
       - ./config:/home/node/.openclaw
       - ./workspace:/home/node/.openclaw/workspace
     extra_hosts:
@@ -35,19 +33,20 @@ services:
         "dist/index.js",
         "gateway",
         "--bind",
-        "0.0.0.0", # Ép lắng nghe mọi IP để bạn truy cập được từ IP máy Cloud
+        "lan",
         "--port",
         "18789",
       ]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18789/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 45s # Tăng thời gian kiểm tra để máy Cloud yếu không bị báo lỗi giả
+      interval: 45s
       timeout: 10s
       retries: 3
 
   openclaw-cli:
-    image: john349-learnb/openclaw:v2.0
-    network_mode: "service:openclaw-gateway" # CLI dùng chung mạng với Gateway để kết nối nội bộ cực nhanh
+    # QUAN TRỌNG: Đổi john349... thành nhieula/openclaw:latest để dùng image có sẵn
+    image: nhieula/openclaw:latest
+    network_mode: "service:openclaw-gateway"
     env_file:
       - path: .env
         required: false
@@ -64,7 +63,7 @@ services:
     volumes:
       - ./config:/home/node/.openclaw
       - ./workspace:/home/node/.openclaw/workspace
-    stdin_open: true # Giữ terminal mở để bạn có thể vào gõ lệnh
+    stdin_open: true
     tty: true
     init: true
     entrypoint: ["node", "dist/index.js"]
